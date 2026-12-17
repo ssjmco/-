@@ -16,7 +16,7 @@ function compile(files){
   for(const n of [192,512])dist['icon-'+n+'.png']=files['web/icon-'+n+'.png']
   let id=2166136261
   for(const ch of Object.values(dist).join('')+files['web/sw.js']) id=Math.imul(id^ch.charCodeAt(0),16777619)
-  dist['sw.js']=files['web/sw.js'].replace('__REVISION__',(id>>>0).toString(16)).replace('__ASSETS__',JSON.stringify(Object.keys(dist).map(n=>'./'+n)))
+  dist['lesson-cache.js']=files['web/sw.js'].replace('__REVISION__',(id>>>0).toString(16)).replace('__ASSETS__',JSON.stringify(Object.keys(dist).map(n=>'./'+n)))
   return dist
 }
 const files={}

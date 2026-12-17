@@ -113,7 +113,7 @@ function edit(id){
     })
   if(existing)on('remove',()=>{
     if(!confirm(existing.weekly?'Удалить всю серию занятий?':'Удалить занятие?'))return
-    existing.deleted=true;existing.updatedAt=Date.now();save();eventsPage();modal.close()
+    state.events=state.events.map(item=>item.id===id?{...item,deleted:true,updatedAt:Date.now()}:item);save();eventsPage();modal.close()
   })
 }
 function eventsPage(){
@@ -292,7 +292,7 @@ async function boot(){
   init({navigate,refresh:()=>sync(true),setup:configure})
   tick()
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{swWarning='Офлайн-запуск недоступен. Проверьте сеть.';syncStatus()})
+    navigator.serviceWorker.register('./lesson-cache.js',{updateViaCache:'none'}).catch(()=>{swWarning='Офлайн-запуск недоступен. Проверьте сеть.';syncStatus()})
   }else swWarning='Этот браузер не поддерживает офлайн-запуск.'
   let timer
   function loop(){
