@@ -21,12 +21,11 @@ function lfDisk(fm, cloud=false) {
       return fm.readString(p)
     },
     write(name,text){
-      const p=path(name),tmp=path('tmp-'+UUID.string())
-      try{
-        fm.writeString(tmp,text)
-        lfRequireDisk(fm.readString(tmp)===text)
-        fm.move(tmp,p)
-      }finally{if(fm.fileExists(tmp)) fm.remove(tmp)}
+      const p=path(name)
+      // Scriptable's string writer can replace an existing file in place.
+      // Keep another validated snapshot before replacing state.json.
+      fm.writeString(p,text)
+      lfRequireDisk(fm.readString(p)===text)
     }
   }
 }
@@ -64,7 +63,7 @@ async function lfConfirmSync(state,incoming,site){
 function lfTime(ms){
   return ms?new Date(ms+10800000).toISOString().slice(0,16).replace('T',' ')+' МСК':'данных пока нет'
 }
-async function lfRun(){
+export async function lfRun(fetchSchedule=refresh){
   const widget=!!config.runsInWidget, local=lfDisk(FileManager.local())
   let damage=false, localState=null, saved=null, site='', device=''
   for(const name of ['state.json','reserve.json']) {
@@ -72,7 +71,7 @@ async function lfRun(){
       const file=await local.read(name)
       if(!file) continue
       localState=deserialize(file)
-      saved=file
+      saved=name==='state.json'?file:null
       break
     } catch(_){damage=true}
   }
@@ -129,7 +128,10 @@ async function lfRun(){
       const combined=await lfConfirmSync(state,incoming,pendingSite)
       if(!combined) return
       state=combined
-      if(pendingSite) {site=pendingSite;local.write('site.txt',site)}
+      if(pendingSite) {
+        site=pendingSite
+        try{local.write('site.txt',site)}catch(_){cloudStatus='Не удалось сохранить адрес приложения'}
+      }
       requested=true
     }
   }
@@ -137,10 +139,14 @@ async function lfRun(){
   async function save(){
     const text=serialize(state)
     if(text!==saved) {
-      const backup=serialize(personalState(saved?deserialize(saved):state))
-      if(await local.read('reserve.json').catch(()=>null)!==backup) local.write('reserve.json',backup)
+      const backup=saved || serialize(state)
+      if(saved || !damage){
+        const prior=await local.read('reserve.json').catch(()=>null)
+        if(prior!==backup) local.write('reserve.json',backup)
+      }
       local.write('state.json',text)
       saved=text
+      damage=false
     }
     if(cloud && (state.updatedAt || state.settings.source || state.events.length)){
       const compact=serialize(personalState(state))
@@ -155,19 +161,32 @@ async function lfRun(){
     feedback=''
     // Persist accepted personal changes first. A failed request or widget
     // timeout cannot revert an already accepted import.
-    await save()
+    try{await save()}catch(_){
+      feedback='Не удалось записать данные на устройстве. Проверьте свободное место и экспортируйте JSON.'
+      return
+    }
     if(!state.settings.source) feedback='Подключите таблицу в Lesson Flow'
     else if(force || !state.cache.syncedAt || Date.now()-state.cache.syncedAt>=300000){
+      const previous=state
+      let stage='загрузка'
       try{
-        const cache=await refresh(state)
+        const cache=await fetchSchedule(state)
+        stage='проверка'
         lfRequireDisk(cache && cache.source===state.settings.source && cache.syncedAt && Object.keys(cache.days).length)
         const next={...state,cache}
         serialize(next)
+        stage='запись'
         state=next
         await save()
       }catch(err){
-        const info=String(err && err.message || '')
-        feedback=!widget && /^[А-ЯЁ][а-яёА-ЯЁ0-9 .,!–«»—()-]{3,170}$/.test(info) ? info : 'Не удалось обновить расписание'
+        state=previous
+        if(stage==='запись')feedback='Таблица загружена, но записать её на устройство не удалось. Проверьте свободное место.'
+        else if(stage==='проверка')feedback='Новые данные не прошли проверку. Сохранена предыдущая версия.'
+        else {
+          const info=String(err && err.message || '')
+          // Show bounded, application-authored messages only, never raw request URLs.
+          feedback=/^(?:[А-ЯЁ]|Google |Scriptable )[а-яёА-ЯЁA-Za-z0-9 .,!–«»—()_-]{3,210}$/.test(info)?info:'Сбой при чтении таблицы. Проверьте доступ к файлу Google.'
+        }
       }
     }
     try{await notify(old,state,Date.now(),launch());old=state}
@@ -181,11 +200,11 @@ async function lfRun(){
   if(widget) {Script.setWidget(await preview());return}
   for(;;) {
     const details=[feedback,damage?'Найдена повреждённая копия данных':'',cloudStatus,
-      'Школа · '+lfTime(state.cache.syncedAt),
+      (state.cache.syncedAt?'Сохранено · ':'Школа · ')+lfTime(state.cache.syncedAt),
       site?'':'Чтобы связать виджет с сайтом, отправьте данные из настроек PWA.'].filter(Boolean).join('\n')
     const choices=['Предпросмотр виджета','Скопировать для PWA','Экспорт в Файлы','Импорт из Файлов','Обновить расписание']
     if(site) choices.push('Открыть Lesson Flow')
-    const i=await lfPrompt(requested?'Данные объединены':'Lesson Flow',details,choices)
+    const i=await lfPrompt(requested?'Данные объединены':'Lesson Flow · 1.0.1',details,choices)
     requested=false
     if(i<0) return
     if(i===0) await (await preview()).presentMedium()

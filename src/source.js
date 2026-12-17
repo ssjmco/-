@@ -9,7 +9,8 @@ export function sheetURL(source) {
 const sizeLimit = 8*1024*1024
 function checkStatus(status){
   if([401,403].includes(status)) throw Error('Google требует вход. Сохраните таблицу в XLSX и откройте её в настройках.')
-  if(status!==200) throw Error('Таблица недоступна. Проверьте ссылку и права чтения.')
+  if(status===429) throw Error('Google временно ограничил запросы. Повторите позже.')
+  if(status!==200) throw Error('Таблица недоступна. HTTP '+Number(status||0)+'. Проверьте ссылку и права чтения.')
 }
 export function fromFile(state,bytes,now=Date.now()){
   if(!bytes || bytes[0]!==80 || bytes[1]!==75) throw Error('Вместо XLSX получена другая страница. Проверьте доступ к таблице.')
@@ -25,14 +26,30 @@ export function fromFile(state,bytes,now=Date.now()){
 export async function refresh(state){
   const url=sheetURL(state.settings.source)
   let bytes
-  if(typeof window==='undefined' && typeof Request!=='undefined' && typeof Script!=='undefined'){
+  if(typeof Request!=='undefined' && typeof Script!=='undefined' && typeof FileManager!=='undefined'){
     const request=new Request(url)
-    request.timeoutInterval=15
-    request.onRedirect=r=>/^https:\/\/(?:docs\.google\.com|(?:[\w-]+\.)+googleusercontent\.com)\//i.test(r.url)?r:null
+    request.timeoutInterval=20
+    let login=false,redirectBlocked=false
+    request.onRedirect=r=>{
+      const target=String(r.url||'')
+      if(/^https:\/\/(?:docs\.google\.com|(?:[\w-]+\.)+googleusercontent\.com)\//i.test(target))return r
+      login=/^https:\/\/accounts\.google\.com\//i.test(target)
+      redirectBlocked=true
+      return null
+    }
     let data
-    try {data=await request.load()} catch {throw Error('Не удалось скачать XLSX. Проверьте интернет или доступ к таблице.')}
-    checkStatus(request.response.statusCode)
-    bytes=new Uint8Array(data.getBytes())
+    try {data=await request.load()} catch(e){
+      if(login)checkStatus(401)
+      if(redirectBlocked)throw Error('Google перенаправил запрос за пределы экспорта таблицы.')
+      const status=request.response && request.response.statusCode
+      if(status>=400)checkStatus(status)
+      if(/timeout|timed out|истек|времени|-1001/i.test(String(e)))throw Error('Google не ответил за 20 секунд. Повторите позже.')
+      throw Error('Не удалось скачать XLSX. Проверьте интернет или доступ к таблице.')
+    }
+    if(login)checkStatus(401)
+    if(redirectBlocked)throw Error('Google перенаправил запрос за пределы экспорта таблицы.')
+    if(request.response && request.response.statusCode)checkStatus(request.response.statusCode)
+    try{bytes=new Uint8Array(data.getBytes())}catch(_){throw Error('Scriptable не смог прочитать ответ Google.')}
   } else {
     const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),16000)
     try{

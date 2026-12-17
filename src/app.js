@@ -203,7 +203,7 @@ function settingsPage(){
    <section class="section panel stack">
    <h2>Виджет Scriptable</h2>
    <p class="muted">Установите <a href="https://scriptable.app/" rel="noreferrer" target="_blank">Scriptable</a>. Сохраните скрипт в iCloud Drive → Scriptable и запустите LessonFlow. Для ручной установки скопируйте код и вставьте в новый скрипт с этим именем.</p>
-   <button id="script">Скачать LessonFlow.js</button><button id="copy">Скопировать скрипт</button>
+   <button id="script">Скачать LessonFlow.js · 1.0.1</button><button id="copy">Скопировать скрипт</button>
    <button id="send" class="primary">Передать в Scriptable ${icon('arrow',18)}</button>
    <p class="muted">Передаются настройки и личные занятия. Чтобы вернуть расписание, выберите «Скопировать для PWA» в скрипте и вставьте данные здесь. Для больших объёмов используйте JSON.</p>
    </section>
