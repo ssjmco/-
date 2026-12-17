@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.xlsx
+*.local.*
+*.private.*
+*.json.bak
+.env*
+test-results/
+playwright-report/
+.DS_Store
