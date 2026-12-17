@@ -143,10 +143,11 @@ function eventsPage(){
 }
 function configure(){
   const s=state.settings
-  dialog('Подключение',`<p class="muted">Вставьте личный код из комплекта Lesson Flow. Он сохранится только на устройстве. Можно также указать данные вручную.</p>
+  dialog('Подключение',`<p class="muted">Вставьте личный код или данные из Scriptable. Если есть файл LessonFlow.json, откройте его в «Настройки» → «Импорт из Файлов».</p>
     <textarea name="code" rows="3" placeholder="Код подключения" aria-label="Код подключения" autocapitalize="off" spellcheck="false"></textarea>
     <details><summary>Источник и группы</summary><div class="stack">${field('Ссылка на таблицу','source',s.source)}${field('Класс','grade',s.grade)}${field('Профильная биология · фамилия','biology',s.biology)}${field('Английский · фамилия','english',s.english)}</div></details>`,async v=>{
     let {source,grade,biology,english}=v
+    if(v.code.trim().startsWith('{'))return accept(v.code)
     if(v.code.trim()){
       const [tag,id,g,b,en]=v.code.trim().split(/\s*\|\s*/)
       if(tag!=='LF1'||!/^[\w-]{15,150}$/.test(id)||!g||!b||!en)throw Error('Скопируйте код целиком, начиная с LF1.')
@@ -301,7 +302,7 @@ async function boot(){
     if(Date.now()-lastTry>=480000&&state.settings.source&&navigator.onLine&&!loading)sync()
     timer=setTimeout(loop,1010-Date.now()%1000)
   }
-  document.addEventListener('visibilitychange',()=>{loop();if(!document.hidden)sync()})
+  document.addEventListener('visibilitychange',()=>{loop();if(!document.hidden){sync();if(tab==='today')tick()}})
   window.addEventListener('online',()=>sync(true));window.addEventListener('offline',syncStatus)
   window.addEventListener('pageshow',()=>sync())
   loop()

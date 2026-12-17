@@ -145,6 +145,9 @@ async function check(browser,width,height){
     },old);
     await page.waitForFunction(before=>document.querySelector("#settings .lf-face.mini [role=progressbar]")?.getAttribute("aria-valuenow")!==before,old);
     assert.notEqual(await progress.getAttribute("aria-valuenow"),old);
+    await el("#demoKind").scrollIntoViewIfNeeded()
+    await el("#mock").evaluate(n=>n.scrollIntoView({block:'center'}))
+    await page.waitForTimeout(360)
     await capture("preview");
     await tab(0);
     await verifyToday();
@@ -169,6 +172,23 @@ async function check(browser,width,height){
     await page.clock.setFixedTime(new Date("2026-12-17T10:45:00Z"));
     await page.waitForFunction(()=>document.querySelector("#today .lf-lesson.past") && !document.querySelector("#today .lf-lesson.live"));
     assert.equal(await el("#today [role=timer]").count(),0);
+    await context.setOffline(false)
+    await tab(1)
+    await el('[data-edit]').first().click()
+    await field("title").fill("Музыка")
+    await el('dialog [name=weekly]').check()
+    await el('dialog button[type=submit]').click()
+    await el("dialog[open]").waitFor({state:"hidden"})
+    await tab(0)
+    assert.equal(await el("#today .lf-lesson b").textContent(),"Музыка")
+    await page.clock.setFixedTime(new Date("2026-12-24T10:22:00Z"))
+    await page.waitForFunction(()=>document.querySelector("#today .lf-lesson.live"))
+    await tab(1)
+    await el('[data-edit]').first().click()
+    page.once("dialog", dialog=>dialog.accept())
+    await el('#remove').click()
+    await tab(0)
+    assert.equal(await el("#today .lf-lesson").count(),0)
     assert.deepEqual([...errors],[],[...errors].join("\n"));
     console.log("PASS",id,engine==="chromium"?"SW offline reload":"IDB reload + offline navigation");
   } catch(err){

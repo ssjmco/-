@@ -87,7 +87,7 @@ function face(s,theme,mini=false){
     <div class="lf-top">
       <span class="lf-glyph">${icon(iconName,26)}</span>
       <div class="grow"><h2>${esc(name)}</h2>${e?.teacher?`<p>${esc(e.teacher)}</p>`:''}</div>
-      ${e?.room?`<span class="lf-room">${esc(e.room)}</span>`:''}
+      ${e?.room?`<span class="lf-room${e.room.length>6?' extended':''}">${esc(e.room)}</span>`:''}
     </div>
     ${timed?`<div class="lf-clock">
       <div role="timer" aria-label="${esc(timer)}" class="lf-numbers${s.remaining>=3600?' long':''}">${digits(timer)}</div>
@@ -109,6 +109,7 @@ export function preview(theme,kind='active',progress=.46){
   const duration=kind==='before'?330:kind==='gap'?55:kind==='break'?10:45
   const start=Date.UTC(2026,0,1,kind==='before'?5:kind==='break'?11:10,kind==='before'?0:kind==='break'?15:30)
   const current=kind==='lunch'||kind==='breakfast'?{...first,type:kind,title:kind==='lunch'?'Обед':'Завтрак',teacher:'',room:'Столовая'}:active||before?first:null
+  if(kind==='gap'){second.start='14:25';second.end='15:10'}
   const end=(active||pause||kind==='before')?start+duration*60000:0
   return face({kind:active?'active':kind,current,next:active||pause?second:null,start,end,progress:p,remaining:Math.round((1-p)*duration*60)},theme,true)
 }
@@ -140,7 +141,7 @@ function lesson(e,s,now){
     <div class="lf-time">${esc(e.start)}<small>${esc(e.end)}</small></div>
     <div class="lf-mark">${icon(subject(e),19)}${e.manual?`<i>${icon('plus',12)}</i>`:''}</div>
     <div class="grow"><b>${esc(e.title)}</b>${tag?` <em>${esc(tag)}</em>`:''}${e.teacher?`<small>${esc(e.teacher)}</small>`:''}</div>
-    ${e.room?`<span class="lf-room">${esc(e.room)}</span>`:''}
+    ${e.room?`<span class="lf-room${e.room.length>6?' extended':''}">${esc(e.room)}</span>`:''}
     </li>`
 }
 function introduction(){

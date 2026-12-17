@@ -17,6 +17,9 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.56.1
       - run: npx playwright install --with-deps chromium webkit
       - run: node scripts/browser.mjs
+      - name: Check published HTTPS site
+        run: node scripts/smoke.mjs https://headless-mbxkcgibvbm-nandrey1403-140b.wix-site-host.com/
+        if: always()
       - uses: actions/upload-artifact@v5
         if: always()
         with:

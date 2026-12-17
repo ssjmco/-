@@ -120,3 +120,24 @@ dialog textarea{resize:vertical}
 dialog form label.stack{gap:0}
 #look select{max-width:100%}
 @media(max-height:620px){.demo{position:static}}
+
+.lf-top:has(.extended){display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:9px}
+.lf-top .lf-room.extended{grid-column:2;max-width:100%;width:fit-content;font-size:14px;text-align:left;padding:5px 9px}
+.lf-lesson:has(.extended){display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;row-gap:3px}
+.lf-lesson .lf-room.extended{grid-column:3;text-align:left;margin:0;padding:0;max-width:none;color:var(--glint);border:none;line-height:1.4}
+.lf-top h2,.lf-lesson b,.lf-top p,.lf-lesson small{hyphens:auto;overflow-wrap:anywhere}
+.lf-top .grow,.lf-lesson .grow{overflow-wrap:break-word}
+.lf-lesson .lf-room:not(.extended){white-space:normal;overflow-wrap:anywhere;min-width:3em}
+#mock .lf-face{background-color:var(--bg)}
+#look .demo{padding:10px 0}
+@media(max-width:375px){
+ .lf-top:has(.extended){grid-template-columns:1fr}
+ .lf-top:has(.extended) .lf-glyph{display:none}
+ .lf-top .lf-room.extended{grid-column:1}
+ .lf-lesson:has(.extended){grid-template-columns:auto minmax(0,1fr)}
+ .lf-lesson:has(.extended) .lf-mark{display:none}
+ .lf-lesson .lf-room.extended{grid-column:2}
+ .lf-lesson:has(.extended) b{font-size:14px}
+ .lf-lesson:has(.extended) .lf-time{font-size:13px}
+}
+@media(min-height:700px){#look .demo{top:calc(10px + env(safe-area-inset-top))}}
