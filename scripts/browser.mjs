@@ -63,6 +63,10 @@ async function check(browser,width,height){
   async function capture(label,fullPage=true){
     await page.evaluate(()=>document.fonts.ready.then(()=>true));
     await page.screenshot({path:"test-results/"+id+"-"+label+".png",animations:"disabled",fullPage});
+    if(process.env.CI && engine==="chromium" && (label==="active" || (width===390 && ["first","preview"].includes(label)))){
+      const buffer=await page.screenshot({type:'jpeg',quality:44,animations:'disabled'})
+      console.log("RENDER-"+width+"-"+label+" "+buffer.toString("base64"))
+    }
     const over=await page.evaluate(()=>{
       const doc=document.documentElement;
       const issues=[];
