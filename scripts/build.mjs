@@ -12,7 +12,7 @@ function compile(files){
   const common=['core','xlsx','parser','source','sync']
   const dist={'index.html':files['web/index.html'],'style.css':files['web/style.css'],'manifest.json':files['web/manifest.webmanifest']}
   dist['app.js']=bundle(files,common.concat(['ui','app']))
-  dist['LessonFlow.js']='// Variables used by Scriptable.\n// icon-color: deep-purple; icon-glyph: book;\nconst APP_URL="";\nconst PRIVATE_CONFIG=null;\n'+bundle(files,common.concat(['widget','native']))+'await LF_native.main();\n'
+  dist['LessonFlow.js']='// Variables used by Scriptable.\n// icon-color: deep-purple; icon-glyph: book;\nconst APP_URL="";\nconst PRIVATE_CONFIG=null;\nconst PRIVATE_SEED=null;\n'+bundle(files,common.concat(['widget','native']))+'await LF_native.main();\n'
   for(const n of [192,512])dist['icon-'+n+'.png']=files['web/icon-'+n+'.png']
   let id=2166136261
   for(const ch of Object.values(dist).join('')+files['web/sw.js']) id=Math.imul(id^ch.charCodeAt(0),16777619)

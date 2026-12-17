@@ -22,7 +22,7 @@ async function scenario(opts={}) {
     writeString:(p,v)=>{local.set(p,opts.corrupt&&p.endsWith('/state.json')?'partial':v)}
   }
   const api={
-    config:{runsInWidget:false},args:{queryParameters:{}},Script:{},
+    config:{runsInWidget:false},args:{queryParameters:opts.badLink?{site:'https://example.org/',flow:'broken'}:{}},Script:{},
     Request:class {
       async load(){
         if(opts.timeout)throw Error('timed out')
@@ -31,8 +31,8 @@ async function scenario(opts={}) {
         return {getBytes:()=>[60,104,116,109,108,62]}
       }
     },
-    Alert:class {addAction(){}addCancelAction(){}presentAlert(){notes.push(this.message);return -1}},
-    FileManager:{local:()=>fm,iCloud:()=>{throw Error('offline')}},
+    Alert:class {addAction(){}addCancelAction(){}presentAlert(){notes.push(this.message);return notes.length===1 && opts.action!=null?opts.action:-1}},
+    FileManager:{local:()=>{if(opts.noDisk)throw Error('denied');return fm},iCloud:()=>{throw Error('offline')}},
     Notification:{allPending:async()=>[]},
     UUID:{string:()=>'12345678-1234-1234-1234-123456789012'},
     URLScheme:{forRunningScript:()=>''}
@@ -41,7 +41,7 @@ async function scenario(opts={}) {
   try {
     for(const [k,v] of Object.entries(api))Object.defineProperty(globalThis,k,{value:v,configurable:true})
     await lfRun(opts.network?refresh:async state=>({...state.cache,syncedAt:state.cache.syncedAt+60000}))
-    return {message:notes[0],stored:local.get('/test/LessonFlow/state.json'),backup:local.get('/test/LessonFlow/reserve.json'),before}
+    return {notes,message:notes[0],stored:local.get('/test/LessonFlow/state.json'),backup:local.get('/test/LessonFlow/reserve.json'),before}
   }finally{
     for(const k of Object.keys(api))if(saved[k])Object.defineProperty(globalThis,k,saved[k]);else delete globalThis[k]
   }
@@ -65,4 +65,19 @@ test('Google login, HTML, timeout and server errors are distinguished',async()=>
     assert.match(r.message,pattern)
     assert.equal(r.stored,r.before)
   }
+})
+test('unavailable storage does not prevent the menu from opening',async()=>{
+ const r=await scenario({noDisk:true})
+ assert.match(r.message,/Работа в памяти/)
+ assert.equal(r.stored,r.before)
+})
+test('unreadable incoming link returns to menu without losing personal data',async()=>{
+ const r=await scenario({badLink:true})
+ assert.match(r.message,/Передача из приложения/)
+})
+test('failed preview, clipboard and document picker return to the menu',async()=>{
+ for(const [action,pattern] of [[0,/Предпросмотр недоступен/],[1,/Не удалось скопировать/],[2,/Экспорт отменён/]]){
+  const r=await scenario({action})
+  assert.match(r.notes[1],pattern)
+ }
 })
